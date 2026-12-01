@@ -1,0 +1,32 @@
+PIM 1.0.0 — KANDYDAT PRODUKCYJNY
+
+Ta paczka nie zawiera konta użytkownika, bazy produktów, tokenów ani kluczy API.
+Przy pierwszym wejściu klient sam ustala nazwę użytkownika, e-mail i hasło.
+Instrukcja każdego kanału znajduje się w INSTRUKCJA-PODLACZENIA.md, a formalne
+dopuszczenie produkcyjne wymaga wypełnienia CHECKLISTA-PRODUKCYJNA.md.
+Zakładka Ustawienia pozwala wybrać wspólny identyfikator ofert per kanał.
+Lista ofert potrafi wykonać bezpieczne sprawdzenie obecności tylko do odczytu,
+a Mapowanie pokazuje checklistę brakujących warunków publikacji.
+Paczka zawiera Dockerfile i instrukcję RAILWAY.md: port platformy, publiczny
+healthcheck oraz trwała baza na Railway Volume są obsługiwane bez zmian kodu.
+
+GOTOWE DO KONFIGURACJI I TESTÓW KONTA:
+- Allegro: import danych po skonfigurowaniu aplikacji OAuth właściciela PIM.
+- WooCommerce: tworzenie i aktualizacja produktów, kontrola SKU/EAN.
+- ERLI: tworzenie i aktualizacja ofert.
+- Sellasist: tworzenie i aktualizacja produktów oraz cech.
+- EmpikPlace: import Mirakl i oferta; wynik katalogowy wymaga weryfikacji.
+- InPost Von Halsky: adapter ofert i zdjęć; wymaga odbioru z integratorem InPost.
+
+NIEGOTOWE DO PUBLIKACJI PRODUKCYJNEJ:
+- TikTok Shop: dostępna autoryzacja i wybór sklepu, bez publikacji produktów.
+
+WYMAGANE PRZED OZNACZENIEM WYDANIA JAKO PRODUKCYJNE:
+1. Klucze aplikacji Allegro właściciela PIM i poprawny Redirect URI.
+2. Klucze aplikacji TikTok Shop oraz dokończenie publikacji dla rynku klienta.
+3. Testy zapisu i aktualizacji na kontach klienta: Empik, ERLI, InPost,
+   WooCommerce i Sellasist.
+4. Potwierdzenie mapowań kategorii, podatków, GPSR i parametrów.
+
+Nie należy obiecywać identycznej prezentacji 1:1 w EmpikPlace, ponieważ treść
+strony produktu może pochodzić ze wspólnego katalogu kontrolowanego przez Empik.
