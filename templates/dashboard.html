@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Przegląd{% endblock %}
+{% block content %}
+<div class="page-heading heading-with-action">
+  <div>
+    <p class="eyebrow">{{ today }} · {{ current_user.email }}</p>
+    <h1>Dzień dobry, {{ current_user.username }}</h1>
+    <p>Twój katalog produktów. <strong>{{ stats.issues }} ofert wymaga uwagi.</strong></p>
+  </div>
+  <button class="button primary" data-import><svg><use href="#i-download"/></svg><span>Importuj z Allegro</span></button>
+</div>
+
+{% if not stats.total %}
+<div class="demo-banner"><span>START</span><p>Połącz konto Allegro i pobierz pierwsze oferty, aby rozpocząć pracę.</p><a href="/integrations/allegro">Połącz Allegro <svg><use href="#i-arrow"/></svg></a></div>
+{% endif %}
+
+<section class="stats-grid" aria-label="Podsumowanie">
+  <article class="stat-card"><div class="stat-icon green"><svg><use href="#i-box"/></svg></div><div><span>Wszystkie oferty</span><strong>{{ stats.total }}</strong><small>W Twoim katalogu</small></div></article>
+  <article class="stat-card"><div class="stat-icon mint"><svg><use href="#i-check"/></svg></div><div><span>Aktywne na Allegro</span><strong>{{ stats.active }}</strong><small>Źródło danych</small></div></article>
+  <article class="stat-card"><div class="stat-icon amber"><svg><use href="#i-alert"/></svg></div><div><span>Wymagają uwagi</span><strong>{{ stats.issues }}</strong><small><b class="warn">Sprawdź jakość danych</b></small></div></article>
+  <article class="stat-card"><div class="stat-icon purple"><svg><use href="#i-sync"/></svg></div><div><span>Pokrycie kanałów</span><strong>{{ stats.synced_percent }}%</strong><small>Aktualne publikacje</small></div></article>
+</section>
+
+<section class="flow-card">
+  <div class="section-head"><div><p class="eyebrow">Przepływ danych</p><h2>Jedno źródło. Wszystkie kanały.</h2></div><a class="text-link" href="{{ url_for('main.sync_center') }}">Otwórz centrum synchronizacji <svg><use href="#i-arrow"/></svg></a></div>
+  <div class="data-flow">
+    <div class="flow-source"><span class="channel-logo allegro-logo large">a</span><div><strong>Allegro</strong><small>Główne źródło ofert</small></div><i>{{ stats.total }} ofert</i></div>
+    <div class="flow-line"><span></span><div class="flow-pulse"><svg><use href="#i-sync"/></svg></div><span></span></div>
+    <div class="flow-destination">
+      {% for channel in channels if channel.slug != 'allegro' %}
+      <div class="mini-channel {{ 'muted' if channel.state == 'planned' else '' }}" title="{{ channel.name }}"><span style="--channel:{{ channel.color }}">{{ channel.name[0] }}</span><small>{{ channel.name }}</small></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="flow-caption"><span><svg><use href="#i-check"/></svg> Pełny opis źródłowy</span><span><svg><use href="#i-check"/></svg> Tytuł źródłowy</span><span><svg><use href="#i-check"/></svg> Parametry</span><span><svg><use href="#i-check"/></svg> Zdjęcia</span><span><svg><use href="#i-check"/></svg> Cena i stan</span></div>
+</section>
+
+<div class="dashboard-columns">
+  <section class="panel channel-panel">
+    <div class="section-head"><div><p class="eyebrow">Kanały sprzedaży</p><h2>Stan integracji</h2></div><a class="text-link" href="{{ url_for('main.integrations') }}">Zobacz wszystkie</a></div>
+    <div class="channel-list">
+      {% for channel in channels if channel.slug != 'allegro' %}
+      <a class="channel-row" href="{{ url_for('main.integrations') }}#{{ channel.slug }}">
+        <span class="channel-logo" style="--channel:{{ channel.color }}">{{ channel.name[0] }}</span>
+        <div class="channel-name"><strong>{{ channel.name }}</strong><small>{{ channel.kind }}</small></div>
+        <div class="channel-meter"><span><i style="width:{{ channel.coverage }}%;background:{{ channel.color }}"></i></span><small>{{ channel.coverage }}% pokrycia</small></div>
+        <span class="state-pill {{ channel.state }}">{{ state_labels.get(channel.state,channel.state) }}</span>
+        <svg class="chevron"><use href="#i-chevron"/></svg>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel activity-panel">
+    <div class="section-head"><div><p class="eyebrow">Historia</p><h2>Ostatnia aktywność</h2></div><a class="text-link" href="/history">Wszystkie</a></div>
+    <div class="activity-list">
+      {% for item in stats.activities %}
+      <div class="activity-row">
+        <span class="activity-icon {{ item.status }}"><svg><use href="#{{ 'i-check' if item.status == 'success' else 'i-alert' }}"/></svg></span>
+        <div><strong>{{ item.message }}</strong><small>{{ item.channel_name or 'System' }} · {{ item.created_at|relative_time }}</small></div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="panel recent-products">
+  <div class="section-head"><div><p class="eyebrow">Ostatnio aktualizowane</p><h2>Oferty</h2></div><a class="text-link" href="{{ url_for('main.products') }}">Wszystkie oferty <svg><use href="#i-arrow"/></svg></a></div>
+  <div class="table-wrap">
+    <table class="product-table">
+      <thead><tr><th>Oferta</th><th>SKU / EAN</th><th>Cena</th><th>Stan</th><th>Jakość</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for product in products %}
+        <tr data-product-row="{{ product.id }}">
+          <td><a class="product-cell" href="{{ url_for('main.product_detail', product_id=product.id) }}"><span class="product-thumb theme-{{ product.id % 4 }}">{{ product.initials }}</span><span><strong>{{ product.title }}</strong><small>{{ product.category_leaf }}</small></span></a></td>
+          <td><strong class="mono">{{ product.sku }}</strong><small>{{ product.ean or 'Brak EAN' }}</small></td>
+          <td><strong>{{ product.price|money }}</strong></td>
+          <td><strong>{{ product.stock }} szt.</strong></td>
+          <td><span class="quality"><i style="width:{{ product.quality }}%"></i></span><small>{{ product.quality }}%</small></td>
+          <td><span class="status-badge {{ product.status }}"><i></i>{{ 'Aktywna' if product.status == 'active' else ('Wstrzymana' if product.status == 'paused' else 'Do poprawy') }}</span></td>
+          <td><a class="icon-button" href="{{ url_for('main.product_detail', product_id=product.id) }}" aria-label="Otwórz ofertę"><svg><use href="#i-chevron"/></svg></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

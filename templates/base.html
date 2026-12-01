@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16382f">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}PIM{% endblock %} · Centrum ofert</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m4 7 8-4 8 4-8 4-8-4Z"/><path d="m4 7 8 4v10l-8-4V7Zm16 0-8 4v10l8-4V7Z"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 7h-6V1"/><path d="m20 1-6 6a8 8 0 1 0 2.3 6"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="m8 12 8-8"/><path d="m14 2 8 8-4 4-8-8 4-4Z"/><path d="m10 14-6 6"/><path d="M5 13 2 16l6 6 3-3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 19h16"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v4m0 3h.01"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L8 20l-5 1 1-5L16.5 3.5Z"/></symbol>
+  </svg>
+
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}" aria-label="PIM — strona główna">
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <span><strong>PIM</strong><small>Centrum ofert</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Nawigacja główna">
+      <a href="{{ url_for('main.dashboard') }}" class="{{ 'active' if page == 'dashboard' else '' }}"><svg><use href="#i-grid"/></svg><span>Przegląd</span></a>
+      <a href="{{ url_for('main.products') }}" class="{{ 'active' if page == 'products' else '' }}"><svg><use href="#i-box"/></svg><span>Oferty</span><em>{{ product_count }}</em></a>
+      <a href="{{ url_for('main.sync_center') }}" class="{{ 'active' if page == 'sync' else '' }}"><svg><use href="#i-sync"/></svg><span>Synchronizacja</span></a>
+      <a href="{{ url_for('main.integrations') }}" class="{{ 'active' if page == 'integrations' else '' }}"><svg><use href="#i-plug"/></svg><span>Integracje</span></a>
+      <a href="/mappings" class="{{ 'active' if page=='mappings' }}"><svg><use href="#i-sliders"/></svg><span>Mapowanie</span></a>
+      <a href="/settings" class="{{ 'active' if page=='settings' }}"><svg><use href="#i-edit"/></svg><span>Ustawienia</span></a>
+      <a href="/history" class="{{ 'active' if page=='history' }}"><svg><use href="#i-bell"/></svg><span>Historia operacji</span></a>
+    </nav>
+    <div class="sidebar-rule"></div>
+    <div class="source-card">
+      <div class="source-card-top"><span class="channel-logo allegro-logo">a</span><span><strong>Allegro</strong><small>Źródło główne</small></span></div>
+      <small>{{ 'Ostatni import: ' + (last_import|relative_time) if last_import else 'Oczekuje na pierwszy import' }}</small>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="profile-avatar">{{ current_user.username[:2]|upper }}</div>
+      <div class="user-identity"><strong>{{ current_user.username }}</strong><small title="{{ current_user.email }}">{{ current_user.email }}</small></div>
+      <form action="/logout" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button" title="Wyloguj" aria-label="Wyloguj"><svg><use href="#i-arrow"/></svg></button></form>
+    </div>
+  </aside>
+
+  <main class="app-shell">
+    <header class="topbar">
+      <button class="mobile-menu icon-button" data-menu-toggle aria-label="Otwórz menu"><svg><use href="#i-grid"/></svg></button>
+      <div class="quick-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="Szukaj oferty, SKU lub EAN…" data-global-search><kbd>⌘ K</kbd></div>
+      <div class="topbar-actions">
+        <span class="system-state"><i></i>{{ current_user.email }}</span>
+        <a class="icon-button" href="/history" aria-label="Historia operacji"><svg><use href="#i-bell"/></svg></a>
+      </div>
+    </header>
+    <div class="page-wrap">
+      {% for category,message in get_flashed_messages(with_categories=true) %}<div class="form-note {{ 'form-error' if category=='error' }}" role="status">{{ message }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <div class="toast-stack" data-toast-stack aria-live="polite"></div>
+  <div class="modal-backdrop" data-modal hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close icon-button" data-modal-close aria-label="Zamknij"><svg><use href="#i-x"/></svg></button>
+      <div data-modal-content></div>
+    </section>
+  </div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Synchronizacja{% endblock %}
+{% block content %}
+<div class="page-heading"><p class="eyebrow">Centrum operacji</p><h1>Synchronizacja</h1><p>Wybierz oferty i kanały. PIM sprawdzi wymagane pola przed wysłaniem.</p></div>
+<section class="sync-builder panel" data-sync-builder>
+  <div class="sync-steps"><span class="active"><i>1</i>Oferty</span><b></b><span><i>2</i>Kanały</span><b></b><span><i>3</i>Tryb</span><b></b><span><i>4</i>Weryfikacja</span></div>
+  <div class="sync-layout">
+    <div class="sync-products">
+      <div class="section-head"><div><p class="eyebrow">Krok 1</p><h2>Wybierz oferty</h2></div><label class="check-label"><input type="checkbox" data-sync-select-all>Zaznacz wszystkie</label></div>
+      <div class="sync-product-list">
+        {% for product in products %}<label class="sync-product"><input type="checkbox" value="{{ product.id }}" data-sync-product><span class="custom-check"><svg><use href="#i-check"/></svg></span><span class="product-thumb theme-{{ product.id % 4 }}">{{ product.initials }}</span><span><strong>{{ product.title }}</strong><small>{{ product.sku }} · {{ product.stock }} szt.</small></span><span class="mini-quality {{ 'low' if product.quality < 90 }}">{{ product.quality }}%</span></label>{% endfor %}
+      </div>
+    </div>
+    <div class="sync-config">
+      <div><p class="eyebrow">Krok 2</p><h2>Kanały docelowe</h2><div class="channel-choices">{% for channel in channels if channel.slug in ('empik','erli','inpost','woocommerce','sellasist') %}<label><input type="checkbox" value="{{ channel.slug }}" data-sync-channel><span><i class="channel-logo" style="--channel:{{ channel.color }}">{{ channel.name[0] }}</i><strong>{{ channel.name }}</strong><small>{{ state_labels.get(channel.state) }}</small><b><svg><use href="#i-check"/></svg></b></span></label>{% endfor %}</div></div>
+      <div class="sync-mode"><p class="eyebrow">Krok 3</p><h2>Rodzaj operacji</h2><label><input type="radio" name="mode" value="update" checked><span><svg><use href="#i-sync"/></svg><strong>Aktualizuj istniejące</strong><small>Nadpisz dane wartościami z Allegro</small></span></label><label><input type="radio" name="mode" value="publish"><span><svg><use href="#i-download"/></svg><strong>Wystaw nowe</strong><small>Utwórz brakujące oferty</small></span></label></div>
+    </div>
+  </div>
+  <div class="sync-footer"><div><strong data-sync-summary>Wybierz co najmniej jedną ofertę i kanał</strong><small>Przed publikacją wykonamy walidację wymagań marketplace’u.</small></div><button class="button primary" data-run-sync disabled><svg><use href="#i-sync"/></svg>Uruchom synchronizację</button></div>
+</section>
+
+<section class="panel detail-panel"><h2>Zanim opublikujesz</h2><p>Najpierw podłącz konto i zapisz mapowanie kategorii. PIM wykonuje odczyt i pokazuje plan zmian, a wysyłkę uruchamia dopiero osobne potwierdzenie. Nie tworzymy automatycznie duplikatów przy konfliktach SKU/EAN.</p><p>Empik przyjmuje treść jako propozycję do wspólnego katalogu, a InPost wymaga danych GPSR i uprawnień integratora. TikTok Shop pozostaje w trybie połączenia i odczytu do czasu uzupełnienia wymagań logistycznych oraz zgodności właściwych dla rynku. Szczegóły pokazują <a href="/integrations">Integracje</a>.</p></section>
+{% endblock %}

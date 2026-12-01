@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Integracje{% endblock %}
+{% block content %}
+<div class="page-heading"><p class="eyebrow">Połącz swoje konta</p><h1>Integracje</h1><p>Zacznij od Allegro, następnie podłącz kanały sprzedaży. Dane dostępowe wprowadzasz tutaj, bez edycji plików.</p></div>
+<div class="onboarding-steps"><span><b>1</b> Utwórz konto ✓</span><span><b>2</b> Połącz Allegro</span><span><b>3</b> Pobierz oferty</span><span><b>4</b> Podłącz kanały i mapowanie</span></div>
+<div class="integrations-grid">{% for c in connections %}<article class="integration-card" id="{{ c.slug }}"><div class="integration-card-top"><span class="channel-logo large" style="--channel:{{ c.color }}">{{ c.name[0] }}</span><span class="state-pill {{ c.state }}">{{ state_labels.get(c.state,c.state) }}</span></div><h3>{{ c.name }}</h3><p>{{ c.kind }}</p><p class="capability-copy">{{ c.capability }}</p>{% if c.checked_at %}<small>Test: {{ c.checked_at|relative_time }}</small>{% else %}<small>Połączenie nie zostało jeszcze sprawdzone.</small>{% endif %}<div class="integration-card-footer"><a class="button primary compact" href="{{ url_for('integration.configure',slug=c.slug) }}">{{ 'Zarządzaj połączeniem' if c.state!='disconnected' else 'Podłącz konto' }}</a>{% if c.slug!='allegro' %}<a class="text-link" href="{{ url_for('main.mappings',channel=c.slug) }}">Mapowanie →</a>{% endif %}</div></article>{% endfor %}</div>
+{% endblock %}

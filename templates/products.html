@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Oferty{% endblock %}
+{% block content %}
+<div class="page-heading heading-with-action">
+  <div><p class="eyebrow">Katalog główny</p><h1>Oferty</h1><p>Dane źródłowe z Allegro. Sprawdź kompletność i mapowanie przed publikacją.</p></div>
+  <div class="heading-actions"><button class="button secondary" data-open-presence><svg><use href="#i-search"/></svg>Sprawdź wystawienie</button><button class="button secondary" data-open-sync><svg><use href="#i-sync"/></svg>Synchronizuj</button><button class="button primary" data-import><svg><use href="#i-download"/></svg>Importuj z Allegro</button></div>
+</div>
+
+<form class="filter-bar" method="get">
+  <label class="filter-search"><svg><use href="#i-search"/></svg><input name="q" value="{{ filters.q }}" placeholder="Szukaj po nazwie, SKU, EAN…"></label>
+  <label><span>Status</span><select name="status"><option value="all">Wszystkie</option><option value="active" {{ 'selected' if filters.status == 'active' }}>Aktywne</option><option value="attention" {{ 'selected' if filters.status == 'attention' }}>Do poprawy</option><option value="paused" {{ 'selected' if filters.status == 'paused' }}>Wstrzymane</option></select></label>
+  <label><span>Kanał</span><select name="channel"><option value="all">Wszystkie kanały</option>{% for channel in channels if channel.slug != 'allegro' %}<option value="{{ channel.slug }}" {{ 'selected' if filters.channel == channel.slug }}>{{ channel.name }}</option>{% endfor %}</select></label>
+  <label><span>Publikacja</span><select name="publication"><option value="all">Każdy status</option><option value="published" {{ 'selected' if filters.publication=='published' }}>Wystawione</option><option value="missing" {{ 'selected' if filters.publication=='missing' }}>Niewystawione</option><option value="unknown" {{ 'selected' if filters.publication=='unknown' }}>Jeszcze niesprawdzone</option><option value="attention" {{ 'selected' if filters.publication=='attention' }}>Wymagają uwagi</option></select></label>
+  <button class="button secondary compact" type="submit"><svg><use href="#i-sliders"/></svg>Filtruj</button>
+  {% if filters.q or filters.status != 'all' or filters.channel != 'all' or filters.publication != 'all' %}<a class="clear-filter" href="{{ url_for('main.products') }}">Wyczyść</a>{% endif %}
+</form>
+
+<section class="panel products-panel">
+  <div class="table-toolbar"><div><label class="check-wrap"><input type="checkbox" data-select-all><span></span></label><strong><span data-selected-count>0</span> zaznaczonych</strong></div><div><span>{{ products|length }} ofert</span><button class="button secondary compact" data-open-sync disabled>Synchronizuj wybrane</button></div></div>
+  <div class="table-wrap">
+    <table class="product-table selectable">
+      <thead><tr><th></th><th>Oferta</th><th>SKU / EAN</th><th>Cena</th><th>Stan</th><th>Kanały</th><th>Jakość danych</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for product in products %}
+        <tr>
+          <td><label class="check-wrap"><input type="checkbox" value="{{ product.id }}" data-product-checkbox><span></span></label></td>
+          <td><a class="product-cell" href="{{ url_for('main.product_detail', product_id=product.id) }}"><span class="product-thumb theme-{{ product.id % 4 }}">{{ product.initials }}</span><span><strong>{{ product.title }}</strong><small>Allegro #{{ product.allegro_id }}</small></span></a></td>
+          <td><strong class="mono">{{ product.sku }}</strong><small class="{{ 'danger-text' if not product.ean }}">{{ product.ean or 'Brak numeru EAN' }}</small></td>
+          <td><strong>{{ product.price|money }}</strong></td>
+          <td><strong>{{ product.stock }}</strong><small>sztuk</small></td>
+          <td><div class="channel-statuses">{% for channel in channels if channel.slug!='allegro' %}{% set state=product.channel_statuses.get(channel.slug,{}) %}{% set display=state.get('status') if state.get('presence')=='present' and state.get('status') in ('outdated','review','uncertain','sending') else ('synced' if state.get('presence')=='present' else ('missing' if state.get('presence')=='missing' else ('blocked' if state.get('presence')=='error' else 'unknown'))) %}<span class="channel-dot {{ display }}" style="--channel:{{ channel.color }}" title="{{ channel.name }}: {{ {'synced':'wystawiona','review':'do weryfikacji','outdated':'do aktualizacji','blocked':'błąd sprawdzenia','uncertain':'sprawdź wynik','sending':'wysyłanie','missing':'niewystawiona','unknown':'jeszcze niesprawdzona'}.get(display,display) }}">{{ channel.name[0] }}</span>{% endfor %}</div></td>
+          <td><div class="quality-cell"><span class="quality"><i style="width:{{ product.quality }}%"></i></span><strong>{{ product.quality }}%</strong></div>{% if product.issues %}<small class="warn-text">{{ product.issues|length }} {{ 'uwaga' if product.issues|length == 1 else 'uwagi' }}</small>{% endif %}</td>
+          <td><span class="status-badge {{ product.status }}"><i></i>{{ 'Aktywna' if product.status == 'active' else ('Wstrzymana' if product.status == 'paused' else 'Do poprawy') }}</span></td>
+          <td><a class="icon-button" href="{{ url_for('main.product_detail', product_id=product.id) }}" aria-label="Otwórz"><svg><use href="#i-chevron"/></svg></a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9"><div class="empty-state"><svg><use href="#i-search"/></svg><h3>Brak pasujących ofert</h3><p>Zmień wyszukiwaną frazę lub wyczyść filtry.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'base.html' %}{% block title %}Mapowanie{% endblock %}{% block content %}
+<div class="page-heading"><p class="eyebrow">Wymagania kanałów</p><h1>Kategorie i parametry</h1><p>Mapowanie zapisujesz raz dla kategorii. Zostanie użyte przy kolejnych ofertach z tej kategorii Allegro.</p></div>
+<form class="filter-bar" method="get"><label>Kanał<select name="channel" onchange="this.form.submit()">{% for key,p in providers.items() if key!='allegro' %}<option value="{{ key }}" {{ 'selected' if slug==key }}>{{ p.name }}</option>{% endfor %}</select></label><button class="button secondary" type="button" data-categories="{{ slug }}">Pobierz kategorie kanału</button></form><pre class="category-results" data-categories-result hidden></pre>
+{% if slug=='empik' %}<div class="form-note">Empik rozdziela katalog produktów od ofert sprzedawcy. Kody pól odczytasz ze słownika kategorii. Wysłanie własnego opisu, tytułu i zdjęć jest propozycją dla katalogu, nie gwarancją zastąpienia treści.</div>{% endif %}
+{% for id,name in categories.items() %}{% set m=saved.get(id,{}) %}
+<section class="panel detail-panel mapping-panel"><h2>{{ name }}</h2><p>Allegro ID: {{ id }}</p>
+<div class="requirement-list"><h3>Warunki publikacji</h3>{% for check in requirements.get(id,[]) %}<div class="{{ 'ok' if check.ok else 'bad' }}"><i>{{ '✓' if check.ok else '!' }}</i><span><strong>{{ check.label }}</strong><small>{{ check.detail }}</small></span></div>{% endfor %}</div>
+<form method="post" class="settings-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="slug" value="{{ slug }}"><input type="hidden" name="category" value="{{ id }}">
+<label>ID kategorii docelowej<input name="category_id" value="{{ m.get('category_id','') }}" maxlength="100"></label>
+{% if slug in ('erli','inpost','empik') %}<label>Czas wysyłki w dniach<input type="number" min="1" max="365" name="dispatch_days" value="{{ m.get('dispatch_days','') }}"></label>{% endif %}
+{% if slug in ('woocommerce','sellasist','empik','inpost') %}<button class="button secondary" type="button" data-attributes="{{ slug }}">Pobierz słownik parametrów tej kategorii</button><pre class="category-results" data-attributes-result hidden></pre>{% endif %}
+<label>Mapowanie parametrów (JSON)<small>Nazwa parametru z Allegro → ID lub kod cechy kanału. WooCommerce i Sellasist dopasowują też po nazwach; InPost wymaga UUID, Empik kodów kolumn.</small><textarea name="attributes_json" rows="5" spellcheck="false">{{ m.get('attributes',{})|tojson(indent=2) }}</textarea></label>
+{% if slug in ('inpost','empik','tiktok') %}<label>Dane dodatkowe kanału (JSON)<small>Nie podawaj tutaj kluczy API. Te wartości opisują produkty i wymagania sprzedaży.</small><textarea name="extra_json" rows="10" spellcheck="false">{{ m.get('extra',{})|tojson(indent=2) }}</textarea></label>
+{% if slug=='inpost' %}<details><summary>Format danych dodatkowych InPost</summary><p>Nie przyjmujemy domyślnej stawki podatku. Dane GPSR są pobierane osobno z każdej oferty Allegro — PIM nie pozwala zapisać ich wspólnie dla całej kategorii.</p><pre>{
+  "tax_rate_info": "stawka zgodna z API InPost",
+  "stock_unit": "UNIT",
+  "brand": "tylko jeśli marka nie jest podana w Allegro"
+}</pre><a href="https://github.com/InPost-VonHalsky/InPost-vonHalsky-api-sdk-php" target="_blank" rel="noopener noreferrer">Schematy GPSR i wymiarów InPost</a></details>{% endif %}
+{% if slug=='empik' %}<details><summary>Format szablonu Empik</summary><p>Kody poniżej są nazwami zastępczymi. Zastąp je rzeczywistymi kodami ze słownika kategorii. Dla każdego zdjęcia potrzebna jest kolumna.</p><pre>{
+  "fields": {"sku":"KOD_SKU","ean":"KOD_EAN","title":"KOD_TYTULU","description":"KOD_OPISU","category":"KOD_KATEGORII"},
+  "image_fields": ["KOD_ZDJECIA_1","KOD_ZDJECIA_2"],
+  "state_code": "KOD_STANU_PRODUKTU",
+  "value_separator": "|",
+  "constants": {}
+}</pre><p>Stałe constants pozwalają uzupełnić pola wymagane przez szablon. Nie wpisuj niepotwierdzonych parametrów produktu.</p></details>{% endif %}
+{% endif %}<button class="button primary">Zapisz mapowanie</button></form></section>
+{% else %}<section class="panel empty-state"><h2>Najpierw zaimportuj oferty z Allegro</h2><p>Kategorie pojawią się tutaj po pierwszym imporcie.</p><a class="button primary" href="/integrations/allegro">Połącz Allegro</a></section>{% endfor %}{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ product.title }}{% endblock %}
+{% block content %}
+<div class="breadcrumbs"><a href="{{ url_for('main.products') }}">Oferty</a><svg><use href="#i-chevron"/></svg><span>{{ product.sku }}</span></div>
+<div class="product-hero">
+  <div class="product-gallery">
+    <div class="main-product-art theme-{{ product.id % 4 }}">{% if product.images %}<img src="{{ product.images[0] }}" alt="{{ product.title }}" referrerpolicy="no-referrer">{% else %}<span>Brak zdjęcia</span>{% endif %}</div>
+    <div class="gallery-count">{{ product.images|length }} zdjęcia</div>
+  </div>
+  <div class="product-summary">
+    <div class="summary-top"><span class="status-badge {{ product.status }}"><i></i>{{ 'Aktywna' if product.status == 'active' else ('Wstrzymana' if product.status == 'paused' else 'Do poprawy') }}</span><span class="source-chip"><span class="channel-logo allegro-logo">a</span>Allegro #{{ product.allegro_id }}</span></div>
+    <h1>{{ product.title }}</h1>
+    <p class="product-category">{{ product.category }}</p>
+    <div class="summary-values"><div><small>Cena</small><strong>{{ product.price|money }}</strong></div><div><small>Stan</small><strong>{{ product.stock }} szt.</strong></div><div><small>Jakość danych</small><strong class="quality-number">{{ product.quality }}%</strong></div></div>
+    <div class="summary-meta"><span>SKU <strong>{{ product.sku }}</strong></span><span>EAN <strong>{{ product.ean or '— brak —' }}</strong></span><span>Aktualizacja <strong>{{ product.updated_at|relative_time }}</strong></span></div>
+    <div class="summary-actions"><button class="button primary" data-sync-one="{{ product.id }}"><svg><use href="#i-sync"/></svg>Synchronizuj</button><a class="button secondary" href="/products/{{ product.id }}/source">Pobierz dane źródłowe</a></div>
+  </div>
+</div>
+
+{% if product.issues %}
+<section class="issue-strip"><svg><use href="#i-alert"/></svg><div><strong>{{ product.issues|length }} kwestie wymagają uwagi</strong>{% for issue in product.issues %}<span>{{ issue }}</span>{% endfor %}</div><a class="text-link" href="/mappings">Mapowanie</a></section>
+{% endif %}
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="panel detail-panel"><h2>Galeria zdjęć źródłowych</h2><div class="image-gallery">{% for image in product.images %}<a href="{{ image }}" target="_blank" rel="noopener noreferrer"><img src="{{ image }}" alt="Zdjęcie {{ loop.index }}" loading="lazy" referrerpolicy="no-referrer"></a>{% endfor %}</div></section>
+    <section class="panel detail-panel"><div class="section-head"><div><p class="eyebrow">Treść źródłowa</p><h2>Opis oferty</h2></div><span class="lock-pill"><svg><use href="#i-check"/></svg>Z Allegro</span></div><iframe title="Podgląd opisu oferty" src="/products/{{ product.id }}/description" sandbox referrerpolicy="no-referrer" class="description-frame"></iframe><details><summary>Kod HTML opisu</summary><pre class="category-results">{{ product.description }}</pre></details></section>
+    <section class="panel detail-panel"><div class="section-head"><div><p class="eyebrow">Dane techniczne</p><h2>Parametry</h2></div><span>{{ product.params|length }} pól</span></div><div class="parameter-grid">{% for name, value in product.params.items() %}<div><span>{{ name }}</span><strong>{{ value }}</strong><i><svg><use href="#i-check"/></svg></i></div>{% endfor %}</div></section>
+  </div>
+  <aside class="detail-side">
+    <section class="panel detail-panel"><h2>Powiąż istniejącą ofertę</h2><p>Użyj tej opcji, jeżeli oferta już istnieje na platformie albo wymaga sprawdzenia po przerwanej operacji.</p><form method="post" action="/products/{{ product.id }}/link" class="settings-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Kanał<select name="slug">{% for channel in product.channels %}<option value="{{ channel.slug }}">{{ channel.name }}</option>{% endfor %}</select></label><label>ID oferty na platformie<input name="remote_id" required maxlength="200"></label><button class="button secondary">Zapisz powiązanie</button></form></section>
+    <section class="panel publication-panel"><div class="section-head"><div><p class="eyebrow">Dystrybucja</p><h2>Kanały publikacji</h2></div></div>
+      <div class="publication-list">
+        {% for channel in product.channels %}
+        <div class="publication-row"><span class="channel-logo" style="--channel:{{ channel.color }}">{{ channel.name[0] }}</span><div><strong>{{ channel.name }}</strong><small>{{ channel.remote_id or 'Nie opublikowano' }}</small></div><span class="sync-state {{ channel.status or 'missing' }}">{{ {'synced':'Zapisana','review':'Do weryfikacji','outdated':'Do aktualizacji','blocked':'Blokada','paused':'Wstrzymana','uncertain':'Sprawdź wynik','sending':'Wysyłanie'}.get(channel.status, 'Brak') }}</span></div>
+        {% endfor %}
+      </div>
+    </section>
+    <section class="panel source-panel"><p class="eyebrow">Integralność źródła</p><h2>Snapshot Allegro</h2><div class="hash-row"><span>Hash danych</span><code>{{ product.source_hash }}</code></div><div class="hash-row"><span>Zachowane pola</span><strong>100%</strong></div><div class="hash-row"><span>Tryb zmian</span><strong>Allegro → kanały</strong></div><p>Pełny payload źródłowy jest zachowany przed mapowaniem do marketplace’ów.</p></section>
+  </aside>
+</div>
+{% endblock %}
